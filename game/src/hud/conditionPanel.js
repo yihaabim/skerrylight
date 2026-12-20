@@ -44,7 +44,7 @@ export function drawConditionPanel(g, m, x, y, w) {
   bar(g, x + 12, y + 38, w - 24, 9, m.fuelPct / 100, C.amber, { mark: m.bingoPct / 100 });
   text(g, `${Math.round(m.fuelKg)} KG · BINGO ${m.bingoPct}% · ${m.minutesToReserve} MIN TO RESERVE`, x + 12, y + 64, { size: 14, weight: 700, color: C.dim, maxWidth: w - 24 });
   text(g, 'LAMP', x + 12, y + 88, { size: 16, weight: 800, color: '#ffe9a0' });
-  bar(g, x + 60, y + 79, w - 150, 9, m.lamp.strength, '#ffe9a0', { mark: m.lamp.threshold });
+  bar(g, x + 60, y + 79, w - 196, 9, m.lamp.strength, '#ffe9a0', { mark: m.lamp.threshold });
   text(g, m.lamp.label, x + w - 12, y + 89, { size: 15, weight: 800, color: m.lamp.lit ? '#ffe9a0' : C.dim, align: 'right' });
   planform(g, x + 46, y + 158, 1.15, m.damage);
   m.damageRows.forEach((row, i) => {

@@ -65,7 +65,7 @@ export function buildWorld(def, wind) {
   function refresh(time, session) {
     sea.update(time, 0.35 + 0.65 * (session.galeSeverity ?? 0.3));
     const near = session.gale.lineNear(session.aircraft.x, session.aircraft.z);
-    storm.place(near.x, near.z, session.gale.towardDeg);
+    storm.place(near.x, near.z, session.gale.towardDeg, session.aircraft.x, session.aircraft.z);
     storm.update(time, session.flash);
     for (const l of lights) l.update(time);
     leeLanes.update(time);

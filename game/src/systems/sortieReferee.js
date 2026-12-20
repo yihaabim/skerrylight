@@ -5,7 +5,7 @@ import { updateLamp, lampLights } from '../beam/keeperLamp.js';
 import { updateDiscipline } from '../flight/throttleDiscipline.js';
 import { completeGoal, failGoal } from './missionGoals.js';
 import { CALLS } from './radioDirector.js';
-import { boatHomePoints, award } from './scoreKeeper.js';
+import { boatHomePoints, markPoints, award } from './scoreKeeper.js';
 import { pushPopup } from '../hud/feedbackPopups.js';
 import { C } from '../hud/hudTheme.js';
 
@@ -29,6 +29,19 @@ export function refereeTick(session, dt) {
   const before = session.fleet.boats.map((b) => b.lit);
   const events = session.fleet.step(t, dt, session.wind, (b, leg) => lightFor(session, b, leg));
   updateDiscipline(session.discipline, { throttle: ac.throttle, bankDeg: ac.bankDeg, inWindow: lampLights(session.lamp, session.lamp.target), dt });
+
+  // each channel mark a boat takes: in the light it scores, in the dark it only counts against her
+  for (const b of session.fleet.boats) {
+    if (b.state !== 'running') continue;
+    for (const mk of session.world.marks.marks) {
+      if (mk.s > b.s || mk.index <= (b.marksPassed ?? -1)) continue;
+      b.marksPassed = mk.index;
+      if (!b.lit) continue;
+      const pts = award(session, markPoints(session.discipline.multiplier));
+      pushPopup(session, `${mk.name} · ${b.name}`, `taken in the ${b.litBy === 'lamp' ? 'lamp' : 'light'} +${pts}`, C.amber);
+      session.lastEvent = `${b.name} past ${mk.name} in the ${b.litBy === 'lamp' ? 'lamp' : 'light'}`;
+    }
+  }
 
   session.fleet.boats.forEach((b, k) => {
     if (b.state !== 'running') return;

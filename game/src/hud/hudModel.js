@@ -117,7 +117,8 @@ export function buildHudModel(session) {
     decision: decisionOptions(session),
     damage: session.damage,
     damageRows: SURFACES.map((s) => ({ label: SURFACE_LABEL[s], pct: Math.round(session.damage[s] * 100), effect: consequence(session.damage, s) })),
-    radio: session.radio.current,
+    // the call on the air, or the last one heard (shown dimmed) so the crew never vanish
+    radio: session.radio.current ?? (session.radio.log.length ? { ...session.radio.log.at(-1), stale: true } : null),
     markers,
     annunciators: {
       lampLock: !!lampTarget,

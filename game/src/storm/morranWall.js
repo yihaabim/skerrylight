@@ -41,18 +41,26 @@ export function buildMorranWall(palette) {
       void main(){
         vec2 p = vec2(vUv.x * size.x / 900.0, vUv.y * size.y / 900.0);
         float billow = fb(p * vec2(1.0, 1.3) + vec2(time * 0.01, 0.0));
-        // the ragged top edge of the cloud mass
-        float top = 0.78 + 0.18 * fb(vec2(p.x * 0.35, 3.0)) - 0.1 * abs(vUv.x - 0.5);
-        float body = smoothstep(top, top - 0.08, vUv.y);
-        // the roll cloud at the foot and the rain curtains under it
-        float shelf = smoothstep(0.30, 0.24, abs(vUv.y - 0.27 - 0.03 * sin(p.x * 0.7))) * 0.25;
-        float rain = smoothstep(0.26, 0.0, vUv.y) * (0.55 + 0.45 * vn(vec2(p.x * 3.0, vUv.y * 2.0 + time * 0.3)));
-        float a = max(body * (0.8 + 0.2 * billow), rain * 0.85);
+        float towers = fb(vec2(p.x * 0.22, 7.0));
+        // the ragged top edge of the cloud mass: anvils and towers along the front
+        float top = 0.6 + 0.3 * towers + 0.09 * fb(vec2(p.x * 1.4, 1.0)) + 0.05 * fb(vec2(p.x * 4.5, 2.0 + time * 0.02)) - 0.12 * abs(vUv.x - 0.5);
+        // cauliflower edge: the outline breaks into puffs, and the mass thins toward the top
+        float puffs = fb(p * vec2(2.2, 2.6) + vec2(0.0, time * 0.015));
+        float body = smoothstep(top, top - 0.09, vUv.y + 0.07 * (puffs - 0.5)) * (0.75 + 0.25 * smoothstep(top, top * 0.5, vUv.y));
+        // the roll cloud at the foot, and rain curtains under it with gaps of sunset light between
+        float shelfY = 0.2 + 0.025 * sin(p.x * 0.7);
+        float shelf = smoothstep(0.06, 0.0, abs(vUv.y - shelfY));
+        float curtain = smoothstep(0.45, 0.8, vn(vec2(p.x * 1.1, 0.5)));
+        float rain = smoothstep(shelfY, 0.0, vUv.y) * (0.04 + 0.86 * curtain) * (0.7 + 0.3 * vn(vec2(p.x * 9.0, vUv.y * 3.0 + time * 0.4)));
+        float a = max(body * (0.9 + 0.1 * billow), max(rain, shelf * 0.95));
         a *= smoothstep(0.0, 0.08, vUv.x) * smoothstep(1.0, 0.92, vUv.x);
-        vec3 col = mix(cloud * 0.45, cloud * 1.7, smoothstep(0.3, 0.75, billow));
-        col = mix(col, lit, smoothstep(top - 0.12, top, vUv.y) * 0.55 * smoothstep(0.2, 0.6, billow));
-        col = mix(col, fogC * 0.8, smoothstep(0.32, 0.0, vUv.y) * 0.7);
-        col += vec3(0.75, 0.8, 1.0) * flash * smoothstep(0.7, 0.2, distance(vUv, vec2(0.42, 0.45))) * (0.4 + 0.6 * billow);
+        // dark, heavy body; billows catch a little light; the top edge glows copper from the low sun
+        vec3 col = mix(cloud * 0.35, cloud * 1.7, smoothstep(0.2, 0.85, billow * 0.6 + puffs * 0.4) * smoothstep(0.0, 0.9, vUv.y / top));
+        float rim = smoothstep(top - 0.14, top - 0.01, vUv.y);
+        col = mix(col, lit * 1.25, rim * (0.45 + 0.5 * smoothstep(0.3, 0.7, billow)));
+        col = mix(col, cloud * 0.25, shelf * 0.8);
+        col = mix(col, fogC * 0.7, smoothstep(shelfY, 0.0, vUv.y) * 0.6);
+        col += vec3(0.7, 0.75, 1.0) * flash * smoothstep(0.09, 0.0, distance(vUv * vec2(1.0, 0.35), vec2(0.428, 0.12))) * (0.3 + 0.7 * billow) * 1.1;
         gl_FragColor = vec4(col, a);
       }`,
   });
@@ -74,8 +82,14 @@ export function buildMorranWall(palette) {
   group.add(wall, bolt);
 
   /** Stand the wall on the front line: `x, z` a point on it, `towardDeg` the way it travels. */
-  function place(x, z, towardDeg) {
-    group.position.set(x, 0, z);
+  // The wall is drawn nearer than the front really is (2.5 km plus a third of the distance), so the
+  // Morran looms on the horizon long before it arrives; the HUD and the planner use the true distance.
+  function place(x, z, towardDeg, fromX = x, fromZ = z) {
+    const dx = x - fromX;
+    const dz = z - fromZ;
+    const d = Math.hypot(dx, dz);
+    const k = d > 1 ? Math.min(1, (2500 + d / 3) / d) : 1;
+    group.position.set(fromX + dx * k, 0, fromZ + dz * k);
     group.rotation.y = -((towardDeg + 180) * Math.PI) / 180;
   }
 

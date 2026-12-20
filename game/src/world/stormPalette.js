@@ -7,7 +7,7 @@ export const PALETTES = {
     skyTop: 0x22344a, skyMid: 0x5d7486, horizon: 0xf09a52, sun: 0xffbd88, sunIntensity: 2.2,
     hemiSky: 0xa8bccc, hemiGround: 0x3a3a38, hemiIntensity: 1.6, fog: 0x6f7c84, fogNear: 1800, fogFar: 13000,
     sea: 0x23606a, seaDeep: 0x10343e, foam: 0xd6e2e4, grass: 0x5d7448, heath: 0x6f6a4a, rock: 0x4e4c4c, sand: 0xa89a78, seabed: 0x2f6a68,
-    cloud: 0x2a3440, cloudLit: 0xc27a52, sunAzimuth: 282, sunElevation: 4, exposure: 1.15,
+    cloud: 0x2a3440, cloudLit: 0xc27a52, sunAzimuth: 278, sunElevation: 2.2, exposure: 1.15,
   },
   calmEvening: {
     skyTop: 0x27456e, skyMid: 0x7d98b0, horizon: 0xf2b27a, sun: 0xffd2a0, sunIntensity: 2.2,

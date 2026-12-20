@@ -31,7 +31,7 @@ export function beginHud(canvas) {
 export function drawFlightHud(canvas, model, session, camera) {
   const g = beginHud(canvas);
   drawRain(g, Math.max(0.25, model.gale.severity), Math.floor(session.time * 12));
-  drawWorldMarkers(g, model, camera);
+  drawWorldMarkers(g, model, camera, session.popups.length ? [{ x: 360, y: 130, w: 560, h: 100 }] : []);
   drawTitleBlock(g, model, 12, 10, 410);
   drawGoalsPanel(g, model, 12, 130, 274);
   drawHeadingTape(g, model, 660, 14, 380);

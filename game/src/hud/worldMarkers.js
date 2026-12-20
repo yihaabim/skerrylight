@@ -45,8 +45,10 @@ function tag(g, p, title, sub, color) {
   text(g, sub, cx, y + 37, { size: 15, weight: 700, color: C.text, align: 'center' });
 }
 
-export function drawWorldMarkers(g, m, camera) {
+/** `reserved`: screen boxes already taken this frame (the popups' band), kept clear of labels. */
+export function drawWorldMarkers(g, m, camera, reserved = []) {
   drawn.length = 0;
+  drawn.push(...reserved);
   for (const mk of m.markers) {
     const p = project(camera, mk.x, mk.y, mk.z);
     if (!p || p.x < 360 || p.x > 940 || p.y < 110 || p.y > 600) continue;

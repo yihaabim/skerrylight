@@ -70,9 +70,10 @@ export function drawSortieBoard(g, sorties, selected, best = {}) {
     g.drawImage(chartFor(def), x + 10, y + 10, 120, 120);
     text(g, `SORTIE ${def.number}`, x + 140, y + 30, { size: 15, weight: 800, color: C.amber });
     text(g, def.clock, x + 236, y + 30, { size: 15, weight: 800, color: C.dim, align: 'right' });
-    wrapText(g, def.name, x + 140, y + 56, 100, 22, { size: 21, weight: 800, color: C.text, maxLines: 2 });
+    wrapText(g, def.name, x + 140, y + 56, 104, 22, { size: def.name.length > 14 ? 18 : 21, weight: 800, color: C.text, maxLines: 2 });
     text(g, `${def.boats.length} ${def.boats.length === 1 ? 'BOAT' : 'BOATS'}`, x + 140, y + 104, { size: 15, weight: 800, color: C.teal });
-    text(g, `${def.lights.filter((l) => !l.lit).length} DARK LIGHTS`, x + 140, y + 124, { size: 15, weight: 800, color: '#c8ccd8' });
+    const dark = def.lights.filter((l) => !l.lit).length;
+    text(g, dark === 0 ? 'ALL LIT' : `${dark} DARK ${dark === 1 ? 'LIGHT' : 'LIGHTS'}`, x + 140, y + 124, { size: 15, weight: 800, color: '#c8ccd8' });
     wrapText(g, def.brief, x + 12, y + 156, 222, 19, { size: 16, weight: 700, color: C.text, maxLines: 2 });
     text(g, `WIND ${def.wind.fromDeg}°/${def.wind.speedKt} · MORRAN ${Math.round((def.gale.speedMpm * 60) / 1000)} KM/H`, x + 12, y + 206, { size: 14, weight: 800, color: C.dim });
     text(g, `${def.goals.length} GOALS · PAR ${Math.floor(def.parSeconds / 60)} MIN · FUEL ${Math.round(def.start.fuel * 100)}%`, x + 12, y + 228, { size: 14, weight: 800, color: C.dim });

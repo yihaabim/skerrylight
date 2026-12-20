@@ -47,9 +47,15 @@ for (const shot of shots) {
   const t0 = Date.now();
   await page.goto(`http://localhost:${port}/index.html${shot.query}`);
   await page.waitForFunction(() => window.__shotReady === true, null, { timeout: 180000 });
-  const buf = await page.screenshot({ type: 'jpeg', quality, fullPage: false });
+  // the dossier takes a screenshot of at most 256 KiB: step the JPEG quality down until it fits
+  let q = quality;
+  let buf = await page.screenshot({ type: 'jpeg', quality: q, fullPage: false });
+  while (buf.length > 250000 && q > 60) {
+    q -= 2;
+    buf = await page.screenshot({ type: 'jpeg', quality: q, fullPage: false });
+  }
   writeFileSync(join(outDir, shot.name), buf);
-  console.log(`${shot.name}  ${buf.length} bytes  ${Date.now() - t0} ms`);
+  console.log(`${shot.name}  ${buf.length} bytes  q${q}  ${Date.now() - t0} ms`);
 }
 await browser.close();
 server.close();

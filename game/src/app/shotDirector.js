@@ -23,9 +23,11 @@ function escortPilot(session) {
   const needy = running.filter((b) => !lightFor(session, b, pointAtDistance(session.def.channel.path, b.s).leg) || b.litBy === 'lamp');
   const boat = (needy.length ? needy : running).sort((a, b) => a.reefM - b.reefM)[0];
   const heading = (boat.headingDeg + 180 + 40) % 360;
-  parkLookingAt(session, boat.x, boat.z, heading, 14, 430, 460 / feet(1));
+  // a real pilot's orbit breathes: height and speed wander a little inside the lamp band
+  const t = session.time;
+  parkLookingAt(session, boat.x, boat.z, heading, 14, 430, (460 + 90 * Math.sin(t / 37) + 30 * Math.sin(t / 11)) / feet(1));
   ac.bankDeg = 20;
-  ac.speedKt = 104;
+  ac.speedKt = 104 + 7 * Math.sin(t / 23 + 1);
   ac.throttle = 0.62;
 }
 
@@ -53,17 +55,22 @@ function parkLookingAt(session, x, z, headingDeg, offsetDeg, dist, aglM) {
 export function stageCover(session) {
   const ac = session.aircraft;
   ac.fuelKg *= 0.93;
-  play(session, 200);
-  const lead = session.fleet.boats.find((b) => b.state === 'running');
+  play(session, 430);
+  // carry on to the moment a boat takes a mark in the light, so its points are on screen
+  const popups = session.popups.length;
+  for (let k = 0; k < 240 && session.popups.length === popups; k++) play(session, 1);
+  // the boat that just scored is the one the lamp holds in the frame
+  const scored = session.popups.at(-1)?.title ?? '';
+  const lead = session.fleet.boats.find((b) => b.state === 'running' && scored.endsWith(b.name)) ?? session.fleet.boats.find((b) => b.state === 'running');
   parkLookingAt(session, lead.x, lead.z, 263, 14, 430, 150);
   ac.pitchDeg = -3;
   ac.bankDeg = 14;
   ac.speedKt = 103;
   ac.vsMs = -0.6;
-  refereeTick(session, 0.001);
+  refereeTick(session, 0.9);
   session.syncAircraftMesh();
   session.flash = 1;
-  return { cameraOpts: { back: 66, up: 26, side: 16, lookAhead: 180, lookUp: -50, yawOffset: 4 }, flash: 1 };
+  return { cameraOpts: { back: 50, up: 17, side: 13, lookAhead: 180, lookUp: -38, yawOffset: 4 }, flash: 1 };
 }
 
 /** The board, over the hero sortie's world, with sortie 2 selected. */
