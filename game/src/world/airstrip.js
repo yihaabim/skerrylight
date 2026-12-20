@@ -7,7 +7,7 @@ function runwayTexture(strip) {
   cvs.width = 128;
   cvs.height = 1024;
   const g = cvs.getContext('2d');
-  g.fillStyle = '#4a4d52';
+  g.fillStyle = '#5a5e64';
   g.fillRect(0, 0, 128, 1024);
   for (let i = 0; i < 900; i++) {
     g.fillStyle = `rgba(${i % 2 ? 255 : 0},${i % 2 ? 255 : 0},${i % 2 ? 255 : 0},0.05)`;
@@ -47,7 +47,7 @@ export function buildAirstrip(terrain, wind) {
   const h = (strip.headingDeg * Math.PI) / 180;
   const runway = new THREE.Mesh(
     new THREE.PlaneGeometry(strip.width, strip.length),
-    new THREE.MeshLambertMaterial({ map: runwayTexture(strip) }),
+    new THREE.MeshLambertMaterial({ map: runwayTexture(strip), emissive: 0x1c1e22 }),
   );
   runway.rotation.x = -Math.PI / 2;
   const holder = new THREE.Group();
@@ -56,24 +56,37 @@ export function buildAirstrip(terrain, wind) {
   holder.rotation.y = -h;
   group.add(holder);
 
-  // edge and approach lights
-  const lightGeo = new THREE.SphereGeometry(1.1, 6, 4);
-  const edgeMat = new THREE.MeshBasicMaterial({ color: 0xfff1b0 });
-  const apprMat = new THREE.MeshBasicMaterial({ color: 0xffe066 });
+  // edge, approach and PAPI lights: fixed-size glowing points, so the strip reads from 3 km out
+  const dot = document.createElement('canvas');
+  dot.width = dot.height = 32;
+  const dg = dot.getContext('2d');
+  const grad = dg.createRadialGradient(16, 16, 0, 16, 16, 16);
+  grad.addColorStop(0, 'rgba(255,255,255,1)');
+  grad.addColorStop(0.35, 'rgba(255,255,255,0.85)');
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  dg.fillStyle = grad;
+  dg.fillRect(0, 0, 32, 32);
+  const dotTex = new THREE.CanvasTexture(dot);
+  function lightSet(points, color, size) {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(points.flat(), 3));
+    const mat = new THREE.PointsMaterial({ color, size, sizeAttenuation: false, map: dotTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+    return new THREE.Points(geo, mat);
+  }
+  const edge = [];
   for (let s = -strip.length / 2; s <= strip.length / 2; s += 60) {
-    for (const side of [-1, 1]) {
-      const l = new THREE.Mesh(lightGeo, edgeMat);
-      l.position.set(side * (strip.width / 2 + 3), 0.8, s);
-      holder.add(l);
-    }
+    for (const side of [-1, 1]) edge.push([side * (strip.width / 2 + 3), 0.8, s]);
   }
+  const appr = [];
   for (let s = 1; s <= 8; s++) {
-    for (let k = -2; k <= 2; k++) {
-      const l = new THREE.Mesh(lightGeo, apprMat);
-      l.position.set(k * 5, 1.2, strip.length / 2 + s * 34);
-      holder.add(l);
-    }
+    for (let k = -2; k <= 2; k++) appr.push([k * 5, 1.2, strip.length / 2 + s * 34]);
   }
+  const papiWhite = [], papiRed = [];
+  for (let i = 0; i < 4; i++) (i < 2 ? papiWhite : papiRed).push([-strip.width / 2 - 14 - i * 9, 1, strip.length / 2 - 120]);
+  holder.add(lightSet(edge, 0xfff1b0, 5));
+  holder.add(lightSet(appr, 0xffd23a, 6));
+  holder.add(lightSet(papiWhite, 0xffffff, 6));
+  holder.add(lightSet(papiRed, 0xff3a2a, 6));
 
   // hangar, bowser and windsock beside the strip
   const hangar = new THREE.Mesh(new THREE.BoxGeometry(46, 16, 34), new THREE.MeshLambertMaterial({ color: 0xb9b3a6 }));

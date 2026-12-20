@@ -167,5 +167,31 @@ export function stageDebrief(session) {
   return { screen: 'debrief', debrief: buildDebrief(session, end), cameraOpts: { back: 60, up: 20, side: 20, lookAhead: 100, lookUp: -10 } };
 }
 
-export const SHOTS = { cover: stageCover, board: stageBoard, relight: stageRelight, debrief: stageDebrief };
+/**
+ * Short final at Caird: sortie 2 flown to its end as the debrief flies it, then PETREL 4 on a
+ * 3° slope two kilometres out for RWY 25 — gear and flaps down, salted engines, the Morran
+ * standing over the strip.
+ */
+export function stageApproach(session) {
+  const ac = session.aircraft;
+  play(session, 150);
+  relightVarra(session);
+  Object.assign(ac, { onWater: false, flaps: 0, throttle: 0.62, pitchDeg: 0 });
+  choosePlan(session, '1');
+  play(session, 900, true);
+  const strip = session.def.airstrip;
+  const a = strip.headingDeg * DEG;
+  const out = strip.length / 2 + 480;
+  ac.headingDeg = strip.headingDeg;
+  ac.x = strip.x - Math.sin(a) * out;
+  ac.z = strip.z + Math.cos(a) * out;
+  ac.y = session.world.coast.stripLevel + Math.tan(3 * DEG) * 480;
+  Object.assign(ac, { speedKt: 92, pitchDeg: -3, bankDeg: -4, gearDown: true, flaps: 2, throttle: 0.48, vsMs: -2.5 });
+  session.lamp.on = false;
+  refereeTick(session, 0.5);
+  session.syncAircraftMesh();
+  return { cameraOpts: { back: 48, up: 13, side: -3, lookAhead: 500, lookUp: -40, yawOffset: 0 } };
+}
+
+export const SHOTS = { approach: stageApproach, cover: stageCover, board: stageBoard, relight: stageRelight, debrief: stageDebrief };
 void fromKnots;

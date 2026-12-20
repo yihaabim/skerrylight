@@ -52,7 +52,20 @@ export function buildHudModel(session) {
       markers.push({ kind: 'tag', x: l.x, y: l.top + 14, z: l.z, title: `${l.name} · DARK`, sub: `LAND ${String(l.lee.headingDeg).padStart(3, '0')}° IN ITS LEE · ${formatDistance(dist2d(ac.x, ac.z, lane.touchdown.x, lane.touchdown.z))}`, color: '#c8ccd8' });
     } else if (l.lit) markers.push({ kind: 'label', x: l.x, y: l.top + 24, z: l.z, title: l.name, color: '#ffe9a0' });
   }
-  if (strip) markers.push({ kind: 'label', x: strip.x, y: coast.stripLevel + 40, z: strip.z, title: `${strip.name} RWY ${String(Math.round(strip.headingDeg / 10)).padStart(2, '0')}`, color: C.text });
+  if (strip) {
+    const rwy = `${strip.name} RWY ${String(Math.round(strip.headingDeg / 10)).padStart(2, '0')}`;
+    if (ac.gearDown && !ac.onGround) {
+      // on approach: distance to the threshold, the glide path angle, and the crosswind
+      const a = strip.headingDeg * DEG;
+      const tx = strip.x - Math.sin(a) * (strip.length / 2);
+      const tz = strip.z + Math.cos(a) * (strip.length / 2);
+      const toThr = dist2d(ac.x, ac.z, tx, tz);
+      const pathDeg = Math.atan2(ac.y - coast.stripLevel, Math.max(1, toThr)) / DEG;
+      const slope = pathDeg > 3.8 ? 'HIGH ON THE SLOPE' : pathDeg < 2.2 ? 'LOW ON THE SLOPE' : 'ON GLIDESLOPE';
+      const xw = Math.round(Math.abs(Math.sin((session.wind.fromDeg - strip.headingDeg) * DEG)) * session.wind.speedKt);
+      markers.unshift({ kind: 'tag', x: tx, y: coast.stripLevel + 6, z: tz, title: `${rwy} · ${formatDistance(toThr)}`, sub: `${slope} ${pathDeg.toFixed(1)}° · XWIND ${xw} KT`, color: pathDeg > 3.8 || pathDeg < 2.2 ? C.amber : '#7fe0a0' });
+    } else markers.push({ kind: 'label', x: strip.x, y: coast.stripLevel + 40, z: strip.z, title: rwy, color: C.text });
+  }
   for (const b of boats) if (b.state === 'running' && b !== lampTarget) markers.push({ kind: 'label', x: b.x, y: 24, z: b.z, title: `${b.name}${b.lit ? '' : ' · DARK'}`, color: b.lit ? C.text : '#ffb08a', size: 15 });
 
   const ux = Math.sin(gale.towardDeg * DEG);
