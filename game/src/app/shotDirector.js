@@ -1,0 +1,140 @@
+// Screenshot staging (?shot=): puts a sortie into a known moment by playing the real systems —
+// the referee runs the boats, the lamp, the lights and the Morran second by second while a
+// simple orbit keeps PETREL 4 over the lead boat — then parks the aircraft and the camera for
+// the frame. Nothing on screen is typed in by hand.
+import { refereeTick, lightFor } from '../systems/sortieReferee.js';
+import { record } from '../systems/flightRecorder.js';
+import { pointAtDistance } from '../sea/channelPath.js';
+import { DEG } from '../core/mathUtil.js';
+import { feet, fromKnots } from '../core/units.js';
+import { stepSortie } from './sortieFlow.js';
+import { buildDebrief } from '../systems/debriefReport.js';
+import { leeLane } from '../systems/pushOrDivert.js';
+import { choosePlan } from '../systems/pushOrDivert.js';
+
+/**
+ * Fly the lamp as a sound pilot would: work the running boat in the most danger (dark, closest
+ * to the reef), holding it 14° right of the nose at 430 m from 460 ft — inside the lamp's lock.
+ */
+function escortPilot(session) {
+  const ac = session.aircraft;
+  const running = session.fleet.boats.filter((b) => b.state === 'running');
+  if (!running.length) return;
+  const needy = running.filter((b) => !lightFor(session, b, pointAtDistance(session.def.channel.path, b.s).leg) || b.litBy === 'lamp');
+  const boat = (needy.length ? needy : running).sort((a, b) => a.reefM - b.reefM)[0];
+  const heading = (boat.headingDeg + 180 + 40) % 360;
+  parkLookingAt(session, boat.x, boat.z, heading, 14, 430, 460 / feet(1));
+  ac.bankDeg = 20;
+  ac.speedKt = 104;
+  ac.throttle = 0.62;
+}
+
+/** Run the referee for `seconds`, escorting, with the flight recorder on. */
+function play(session, seconds, stopWhenDone = false) {
+  for (let t = 0; t < seconds; t++) {
+    escortPilot(session);
+    refereeTick(session, 1);
+    record(session.recorder, session);
+    if (stopWhenDone && !session.fleet.boats.some((b) => b.state === 'running' || b.state === 'waiting')) break;
+  }
+}
+
+/** Park the aircraft `dist` metres from (x, z) so that it sits `offsetDeg` right of the nose. */
+function parkLookingAt(session, x, z, headingDeg, offsetDeg, dist, aglM) {
+  const ac = session.aircraft;
+  const b = (headingDeg + offsetDeg) * DEG;
+  ac.x = x - Math.sin(b) * dist;
+  ac.z = z + Math.cos(b) * dist;
+  ac.y = aglM;
+  ac.headingDeg = headingDeg;
+}
+
+/** The cover: the Isla Dean in the lamp short of Mark 2, Knap burning ahead, Varra dark, the Morran behind. */
+export function stageCover(session) {
+  const ac = session.aircraft;
+  ac.fuelKg *= 0.93;
+  play(session, 200);
+  const lead = session.fleet.boats.find((b) => b.state === 'running');
+  parkLookingAt(session, lead.x, lead.z, 263, 14, 430, 150);
+  ac.pitchDeg = -3;
+  ac.bankDeg = 14;
+  ac.speedKt = 103;
+  ac.vsMs = -0.6;
+  refereeTick(session, 0.001);
+  session.syncAircraftMesh();
+  session.flash = 1;
+  return { cameraOpts: { back: 66, up: 26, side: 16, lookAhead: 180, lookUp: -50, yawOffset: 4 }, flash: 1 };
+}
+
+/** The board, over the hero sortie's world, with sortie 2 selected. */
+export function stageBoard(session) {
+  stageCover(session);
+  return { screen: 'board', selected: 1, cameraOpts: { back: 140, up: 60, side: 30, lookAhead: 600, lookUp: -160, yawOffset: 10 } };
+}
+
+/** A neutral stick: hands off, throttle where it is. */
+const HANDS_OFF = { pitch: 0, roll: 0, yaw: 0, throttleDelta: 0, waterBrake: false };
+
+/**
+ * The relight: DIVERT taken, PETREL 4 landed in Varra's lee and taxied to the keeper's mark;
+ * the crew's six seconds ashore run through the real relight step until the light burns.
+ */
+export function stageRelight(session) {
+  const ac = session.aircraft;
+  play(session, 150);
+  choosePlan(session, '2');
+  const varra = session.lights.find((l) => l.id === 'varra');
+  const lane = leeLane(varra);
+  // the last feet of the approach down the lee lane: a real touchdown through the contact check
+  const a = lane.headingDeg * DEG;
+  ac.x = lane.touchdown.x;
+  ac.z = lane.touchdown.z;
+  ac.y = 1.62;
+  ac.headingDeg = lane.headingDeg;
+  ac.speedKt = 70;
+  ac.pitchDeg = -1;
+  ac.bankDeg = 0;
+  ac.flaps = 2;
+  ac.throttle = 0.1;
+  for (let k = 0; k < 30 && !ac.onWater; k++) stepSortie(session, HANDS_OFF, 1 / 60);
+  // taxied up the lane to the keeper's mark, holding there on the water brake
+  ac.x = lane.mark.x + Math.sin(a) * 12;
+  ac.z = lane.mark.z - Math.cos(a) * 12;
+  ac.speedKt = 2;
+  ac.throttle = 0;
+  for (let k = 0; k < 60 * 7 && !varra.lit; k++) stepSortie(session, { ...HANDS_OFF, waterBrake: true }, 1 / 60);
+  for (let k = 0; k < 60 * 1.5; k++) stepSortie(session, { ...HANDS_OFF, waterBrake: true }, 1 / 60);
+  session.flash = 0.7;
+  session.syncAircraftMesh();
+  return { cameraOpts: { back: 58, up: 5, side: -12, lookAhead: 200, lookUp: 12, yawOffset: -6 } };
+}
+
+/**
+ * The debrief: sortie 2 flown on the orbit to its end — boats home or lost by the real
+ * pilotage — then a real approach to Caird RWY 25 through the touchdown grader.
+ */
+export function stageDebrief(session) {
+  const ac = session.aircraft;
+  play(session, 900, true);
+  const strip = session.def.airstrip;
+  const a = strip.headingDeg * DEG;
+  ac.headingDeg = strip.headingDeg;
+  ac.x = strip.x - Math.sin(a) * (strip.length / 2 - 60);
+  ac.z = strip.z + Math.cos(a) * (strip.length / 2 - 60);
+  ac.y = session.world.coast.stripLevel + 2.2;
+  ac.speedKt = 78;
+  ac.vsMs = -1.1;
+  ac.pitchDeg = -2.2;
+  ac.bankDeg = 0;
+  ac.gearDown = true;
+  ac.flaps = 2;
+  ac.throttle = 0.3;
+  let end = null;
+  for (let k = 0; k < 60 * 90 && !end; k++) end = stepSortie(session, { ...HANDS_OFF, waterBrake: ac.onGround }, 1 / 60);
+  end = end ?? { kind: 'ended', cause: 'ended', values: {} };
+  session.syncAircraftMesh();
+  return { screen: 'debrief', debrief: buildDebrief(session, end), cameraOpts: { back: 60, up: 20, side: 20, lookAhead: 100, lookUp: -10 } };
+}
+
+export const SHOTS = { cover: stageCover, board: stageBoard, relight: stageRelight, debrief: stageDebrief };
+void fromKnots;
