@@ -117,7 +117,13 @@ export function buildPetrelModel() {
   parts.push(box(2.3, 0.75, 1.6, 0, 1.6, -6.9, GLASS, -0.35));
   parts.push(box(0.9, 0.12, 2.4, 0.55, -1.32, 0.4, DARK));
   parts.push(box(0.9, 0.12, 2.4, -0.55, -1.32, 0.4, DARK));
-  const airframe = new THREE.Mesh(mergeGeometries(parts.map((p) => (p.index ? p.toNonIndexed() : p))), new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
+  // the livery is high-visibility paint: it keeps a little of its own colour even in the storm
+  // dark, so the aircraft reads against the sea (a share of each vertex colour added as glow)
+  const liveryMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  liveryMat.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += vColor.rgb * 0.3;');
+  };
+  const airframe = new THREE.Mesh(mergeGeometries(parts.map((p) => (p.index ? p.toNonIndexed() : p))), liveryMat);
   airframe.geometry.computeVertexNormals();
   root.add(airframe);
 

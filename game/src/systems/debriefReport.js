@@ -5,6 +5,8 @@ import { investigate } from '../landing/crashInvestigator.js';
 import { goalPoints, goalCount } from './missionGoals.js';
 import { formatClock } from '../core/units.js';
 import { BOAT_SPEED_LIT, BOAT_SPEED_DARK } from '../fleet/boatPilotage.js';
+import { LAMP } from '../beam/keeperLamp.js';
+import { SALT } from './saltIngestion.js';
 
 /** The grade is earned on goals, not on the multiplier: the share of the sortie's goal points won. */
 export function gradeLetter(won, available) {
@@ -28,7 +30,7 @@ function worstMoment(session) {
   }
   const darkest = [...session.fleet.boats].sort((a, b) => b.darkSeconds - a.darkSeconds)[0];
   if (darkest && darkest.darkSeconds > 30) {
-    return { title: `${darkest.name} RAN DARK`, cause: `${Math.round(darkest.darkSeconds)} s of her run without light.`, effect: `She crawled at ${BOAT_SPEED_DARK} m/s instead of ${BOAT_SPEED_LIT} and set ${Math.round(Math.abs(darkest.offset))} m.`, fix: 'Orbit tighter and lower: the lamp locks inside 650 m and 75° of the nose.' };
+    return { title: `${darkest.name} RAN DARK`, cause: `${Math.round(darkest.darkSeconds)} s of her run without light.`, effect: `She crawled at ${BOAT_SPEED_DARK} m/s instead of ${BOAT_SPEED_LIT}${Math.abs(darkest.offset) >= 1 ? ` and set ${Math.round(Math.abs(darkest.offset))} m toward the reef` : ', and every dark minute brought the Morran closer'}.`, fix: `Orbit tighter and lower: the lamp locks inside ${LAMP.fullRangeM} m and ${LAMP.yawLimitDeg}° of the nose — but under ${SALT.ceilingFt} ft the spray salts the engines.` };
   }
   return { title: 'CLEAN SORTIE', cause: 'Every boat lit, every landing inside the limits.', effect: 'The Sound stayed open.', fix: 'Fly it again faster: the multiplier climbs with smooth power in the lamp band.' };
 }

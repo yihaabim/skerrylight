@@ -51,15 +51,20 @@ export function buildMorranWall(palette) {
         float shelfY = 0.2 + 0.025 * sin(p.x * 0.7);
         float shelf = smoothstep(0.06, 0.0, abs(vUv.y - shelfY));
         float curtain = smoothstep(0.45, 0.8, vn(vec2(p.x * 1.1, 0.5)));
-        float rain = smoothstep(shelfY, 0.0, vUv.y) * (0.04 + 0.86 * curtain) * (0.7 + 0.3 * vn(vec2(p.x * 9.0, vUv.y * 3.0 + time * 0.4)));
+        float rain = smoothstep(shelfY, 0.0, vUv.y) * (0.3 + 0.6 * curtain) * (0.7 + 0.3 * vn(vec2(p.x * 9.0, vUv.y * 3.0 + time * 0.4)));
         float a = max(body * (0.9 + 0.1 * billow), max(rain, shelf * 0.95));
         a *= smoothstep(0.0, 0.08, vUv.x) * smoothstep(1.0, 0.92, vUv.x);
         // dark, heavy body; billows catch a little light; the top edge glows copper from the low sun
-        vec3 col = mix(cloud * 0.35, cloud * 1.7, smoothstep(0.2, 0.85, billow * 0.6 + puffs * 0.4) * smoothstep(0.0, 0.9, vUv.y / top));
+        vec3 col = mix(cloud * 0.6, cloud * 2.1, smoothstep(0.2, 0.85, billow * 0.6 + puffs * 0.4) * smoothstep(0.0, 0.9, vUv.y / top));
         float rim = smoothstep(top - 0.14, top - 0.01, vUv.y);
         col = mix(col, lit * 1.25, rim * (0.45 + 0.5 * smoothstep(0.3, 0.7, billow)));
         col = mix(col, cloud * 0.25, shelf * 0.8);
-        col = mix(col, fogC * 0.7, smoothstep(shelfY, 0.0, vUv.y) * 0.6);
+        // under the shelf the low sun shines through the rain: copper curtains over a bright sea line
+        float under = smoothstep(shelfY, 0.0, vUv.y);
+        float streak = vn(vec2(p.x * 16.0, vUv.y * 1.2 + time * 0.5));
+        col = mix(col, mix(fogC * 0.75, lit * 1.3, 0.25 + 0.45 * curtain * streak), under * 0.7);
+        // the shelf's underside catches the same light
+        col += lit * 0.35 * smoothstep(0.05, 0.0, abs(vUv.y - shelfY + 0.035));
         col += vec3(0.7, 0.75, 1.0) * flash * smoothstep(0.09, 0.0, distance(vUv * vec2(1.0, 0.35), vec2(0.428, 0.12))) * (0.3 + 0.7 * billow) * 1.1;
         gl_FragColor = vec4(col, a);
       }`,
@@ -82,13 +87,13 @@ export function buildMorranWall(palette) {
   group.add(wall, bolt);
 
   /** Stand the wall on the front line: `x, z` a point on it, `towardDeg` the way it travels. */
-  // The wall is drawn nearer than the front really is (2.5 km plus a third of the distance), so the
+  // The wall is drawn nearer than the front really is (4 km plus a third of the distance), so the
   // Morran looms on the horizon long before it arrives; the HUD and the planner use the true distance.
   function place(x, z, towardDeg, fromX = x, fromZ = z) {
     const dx = x - fromX;
     const dz = z - fromZ;
     const d = Math.hypot(dx, dz);
-    const k = d > 1 ? Math.min(1, (2500 + d / 3) / d) : 1;
+    const k = d > 1 ? (4000 + d / 3) / d : 1;
     group.position.set(fromX + dx * k, 0, fromZ + dz * k);
     group.rotation.y = -((towardDeg + 180) * Math.PI) / 180;
   }

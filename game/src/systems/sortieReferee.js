@@ -8,6 +8,7 @@ import { CALLS } from './radioDirector.js';
 import { boatHomePoints, markPoints, award } from './scoreKeeper.js';
 import { pushPopup } from '../hud/feedbackPopups.js';
 import { C } from '../hud/hudTheme.js';
+import { stepSalt } from './saltIngestion.js';
 
 /** Who lights a boat on its leg: the lamp, a lit lighthouse covering the leg, or the harbour lights. */
 export function lightFor(session, boat, leg) {
@@ -25,6 +26,14 @@ export function refereeTick(session, dt) {
   session.wind.update(t);
   session.gale.update(t);
   session.galeSeverity = session.gale.severityAt(ac.x, ac.z);
+  const saltBefore = Math.min(session.damage.leftEngine, session.damage.rightEngine);
+  session.spray = stepSalt(session, ac.y - session.world.coast.surfaceAt(ac.x, ac.z), dt);
+  const saltAfter = Math.min(session.damage.leftEngine, session.damage.rightEngine);
+  if (saltBefore >= 0.85 && saltAfter < 0.85) {
+    const side = session.damage.leftEngine < session.damage.rightEngine ? 'LEFT' : 'RIGHT';
+    pushPopup(session, `SALT IN THE ${side} ENGINE`, 'spray off the wave tops: climb above 420 ft to save it', C.red);
+    session.lastEvent = `${side.toLowerCase()} engine salting up under the Morran`;
+  }
   updateLamp(session.lamp, ac, session.fleet.boats, dt);
   const before = session.fleet.boats.map((b) => b.lit);
   const events = session.fleet.step(t, dt, session.wind, (b, leg) => lightFor(session, b, leg));

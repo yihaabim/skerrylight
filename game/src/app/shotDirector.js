@@ -8,13 +8,15 @@ import { pointAtDistance } from '../sea/channelPath.js';
 import { DEG } from '../core/mathUtil.js';
 import { feet, fromKnots } from '../core/units.js';
 import { stepSortie } from './sortieFlow.js';
+import { burnKgPerMin } from '../systems/fuelPlanner.js';
+import { totalMassKg } from '../flight/weightAndBalance.js';
 import { buildDebrief } from '../systems/debriefReport.js';
 import { leeLane } from '../systems/pushOrDivert.js';
 import { choosePlan } from '../systems/pushOrDivert.js';
 
 /**
  * Fly the lamp as a sound pilot would: work the running boat in the most danger (dark, closest
- * to the reef), holding it 14° right of the nose at 430 m from 460 ft — inside the lamp's lock.
+ * to the reef), holding it 14° right of the nose at 430 m from about 350 ft, low for a bright lamp — inside the lamp's lock.
  */
 function escortPilot(session) {
   const ac = session.aircraft;
@@ -25,16 +27,18 @@ function escortPilot(session) {
   const heading = (boat.headingDeg + 180 + 40) % 360;
   // a real pilot's orbit breathes: height and speed wander a little inside the lamp band
   const t = session.time;
-  parkLookingAt(session, boat.x, boat.z, heading, 14, 430, (460 + 90 * Math.sin(t / 37) + 30 * Math.sin(t / 11)) / feet(1));
+  parkLookingAt(session, boat.x, boat.z, heading, 14, 430, (350 + 60 * Math.sin(t / 37) + 25 * Math.sin(t / 11)) / feet(1));
   ac.bankDeg = 20;
   ac.speedKt = 104 + 7 * Math.sin(t / 23 + 1);
   ac.throttle = 0.62;
 }
 
 /** Run the referee for `seconds`, escorting, with the flight recorder on. */
-function play(session, seconds, stopWhenDone = false) {
+export function play(session, seconds, stopWhenDone = false) {
   for (let t = 0; t < seconds; t++) {
     escortPilot(session);
+    const ac = session.aircraft;
+    ac.fuelKg = Math.max(0, ac.fuelKg - burnKgPerMin(totalMassKg(ac), ac.throttle) / 60);
     refereeTick(session, 1);
     record(session.recorder, session);
     if (stopWhenDone && !session.fleet.boats.some((b) => b.state === 'running' || b.state === 'waiting')) break;
@@ -55,7 +59,7 @@ function parkLookingAt(session, x, z, headingDeg, offsetDeg, dist, aglM) {
 export function stageCover(session) {
   const ac = session.aircraft;
   ac.fuelKg *= 0.93;
-  play(session, 430);
+  play(session, 880);
   // carry on to the moment a boat takes a mark in the light, so its points are on screen
   const popups = session.popups.length;
   for (let k = 0; k < 240 && session.popups.length === popups; k++) play(session, 1);
@@ -86,9 +90,9 @@ const HANDS_OFF = { pitch: 0, roll: 0, yaw: 0, throttleDelta: 0, waterBrake: fal
  * The relight: DIVERT taken, PETREL 4 landed in Varra's lee and taxied to the keeper's mark;
  * the crew's six seconds ashore run through the real relight step until the light burns.
  */
-export function stageRelight(session) {
+/** DIVERT to Varra: a real lee-lane touchdown, a taxi to the keeper's mark, and the relight. */
+function relightVarra(session) {
   const ac = session.aircraft;
-  play(session, 150);
   choosePlan(session, '2');
   const varra = session.lights.find((l) => l.id === 'varra');
   const lane = leeLane(varra);
@@ -111,17 +115,27 @@ export function stageRelight(session) {
   ac.throttle = 0;
   for (let k = 0; k < 60 * 7 && !varra.lit; k++) stepSortie(session, { ...HANDS_OFF, waterBrake: true }, 1 / 60);
   for (let k = 0; k < 60 * 1.5; k++) stepSortie(session, { ...HANDS_OFF, waterBrake: true }, 1 / 60);
+}
+
+export function stageRelight(session) {
+  play(session, 150);
+  relightVarra(session);
   session.flash = 0.7;
   session.syncAircraftMesh();
   return { cameraOpts: { back: 58, up: 5, side: -12, lookAhead: 200, lookUp: 12, yawOffset: -6 } };
 }
 
 /**
- * The debrief: sortie 2 flown on the orbit to its end — boats home or lost by the real
- * pilotage — then a real approach to Caird RWY 25 through the touchdown grader.
+ * The debrief: sortie 2 flown to its end — escort, DIVERT to relight Varra, escort again, boats
+ * home or lost by the real pilotage — then a real approach to Caird RWY 25 through the touchdown grader.
  */
 export function stageDebrief(session) {
   const ac = session.aircraft;
+  // the sortie as the FIX would fly it: escort, DIVERT to relight Varra, back up to the boats
+  play(session, 150);
+  relightVarra(session);
+  Object.assign(ac, { onWater: false, flaps: 0, throttle: 0.62, pitchDeg: 0 });
+  choosePlan(session, '1');
   play(session, 900, true);
   const strip = session.def.airstrip;
   const a = strip.headingDeg * DEG;
