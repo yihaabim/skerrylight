@@ -55,18 +55,28 @@ function parkLookingAt(session, x, z, headingDeg, offsetDeg, dist, aglM) {
   ac.headingDeg = headingDeg;
 }
 
-/** The cover: the Isla Dean in the lamp short of Mark 2, Knap burning ahead, Varra dark, the Morran behind. */
+/**
+ * The cover: sortie 2 a quarter of an hour in, flown the way the FIX says — DIVERT took PETREL 4
+ * down to relight Varra, then back up to the boats. A boat takes a mark in the lamp, Varra burns
+ * ahead on its rock, the left engine is salting up and the Morran is four minutes off the strip.
+ */
 export function stageCover(session) {
   const ac = session.aircraft;
   ac.fuelKg *= 0.93;
-  play(session, 880);
+  play(session, 150);
+  relightVarra(session);
+  Object.assign(ac, { onWater: false, flaps: 0, throttle: 0.62, pitchDeg: 0 });
+  choosePlan(session, '1');
+  play(session, 240);
   // carry on to the moment a boat takes a mark in the light, so its points are on screen
   const popups = session.popups.length;
   for (let k = 0; k < 240 && session.popups.length === popups; k++) play(session, 1);
-  // the boat that just scored is the one the lamp holds in the frame
+  // the boat that just scored is the one the lamp holds in the frame, with the relit light beyond
   const scored = session.popups.at(-1)?.title ?? '';
   const lead = session.fleet.boats.find((b) => b.state === 'running' && scored.endsWith(b.name)) ?? session.fleet.boats.find((b) => b.state === 'running');
-  parkLookingAt(session, lead.x, lead.z, 263, 14, 430, 150);
+  const varra = session.lights.find((l) => l.id === 'varra');
+  const toLight = (Math.atan2(varra.x - lead.x, -(varra.z - lead.z)) / DEG + 360) % 360;
+  parkLookingAt(session, lead.x, lead.z, (toLight + 13) % 360, 14, 430, 150);
   ac.pitchDeg = -3;
   ac.bankDeg = 14;
   ac.speedKt = 103;
@@ -74,7 +84,7 @@ export function stageCover(session) {
   refereeTick(session, 0.9);
   session.syncAircraftMesh();
   session.flash = 1;
-  return { cameraOpts: { back: 50, up: 17, side: 13, lookAhead: 180, lookUp: -38, yawOffset: 4 }, flash: 1 };
+  return { cameraOpts: { back: 46, up: 19, side: 7, lookAhead: 220, lookUp: -62, yawOffset: 3 }, flash: 1 };
 }
 
 /** The board, over the hero sortie's world, with sortie 2 selected. */
@@ -103,7 +113,7 @@ function relightVarra(session) {
   ac.y = 1.62;
   ac.headingDeg = lane.headingDeg;
   ac.speedKt = 70;
-  ac.pitchDeg = -1;
+  ac.pitchDeg = -3.6; // a rushed lee landing in the swell: firm, about 440 fpm
   ac.bankDeg = 0;
   ac.flaps = 2;
   ac.throttle = 0.1;

@@ -77,6 +77,7 @@ export function buildHudModel(session) {
     speedNote: lampTarget ? (ac.speedKt < stallKt * 1.25 ? 'SLOW — STALL CLOSE' : 'ORBIT AT 95–110 KT') : `STALL ${Math.round(stallKt)} AT ${(mass / 1000).toFixed(1)} T`,
     speedNoteColor: lampTarget ? (ac.speedKt < stallKt * 1.25 ? C.red : C.teal) : C.dim,
     aglFt,
+    throttle: ac.throttle,
     altFt: feet(ac.y),
     lampBandFt: LAMP.bandFt,
     altNote: ac.onWater ? 'ON THE WATER' : ac.onGround ? 'ON THE STRIP' : lamp.on ? (inBand ? 'IN LAMP BAND' : aglFt > LAMP.bandFt[1] ? 'HIGH · BEAM DIM' : 'LOW · MIND SWELL') : `VS ${fpm(ac.vsMs) >= 0 ? '+' : ''}${Math.round(fpm(ac.vsMs) / 10) * 10}`,

@@ -7,6 +7,7 @@ import { drawGoalsPanel } from './goalsPanel.js';
 import { drawHeadingTape } from './headingTape.js';
 import { drawMorranBanner } from './morranBanner.js';
 import { drawSpeedTape, drawAltitudeTape } from './flightTapes.js';
+import { drawThrottleQuadrant } from './throttleQuadrant.js';
 import { drawSoundChart } from './soundChart.js';
 import { drawDecisionCard } from './decisionCard.js';
 import { drawConditionPanel } from './conditionPanel.js';
@@ -37,6 +38,7 @@ export function drawFlightHud(canvas, model, session, camera) {
   drawHeadingTape(g, model, 660, 14, 380);
   drawMorranBanner(g, model, 660, 64, 470);
   drawSpeedTape(g, model, 308, 250, 76, 250);
+  drawThrottleQuadrant(g, model, 290, 262, 12, 226);
   drawAltitudeTape(g, model, 904, 250, 76, 250);
   drawSoundChart(g, model, session, 1006, 10, 262);
   drawDecisionCard(g, model, 1006, 308, 262);
