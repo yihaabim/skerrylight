@@ -23,6 +23,9 @@ out of fuel.
   (last stand). Between them they have 4 lighthouses, 14 boats, 25 channel marks and 31 goals.
 - **Flight model**: thrust against parasite and induced drag, a stall speed that rises with fuel weight,
   coordinated turns, wind drift and damaged engines pulling the nose round.
+- **Low and bright, or high and safe**: the belly lamp lights a boat best from a tight, low orbit. Below 420 ft
+  under the Morran, though, spray off the wave tops salts the engines (worst on the windward side), cutting thrust
+  and yawing the nose round. Each channel mark a boat takes in the light scores 60 × your discipline multiplier.
 - **Water and runway landings**, graded GREASER, FIRM or HARD. A crash or a lost boat gets a
   CAUSE → EFFECT → FIX debrief.
 - **PUSH OR DIVERT card**: the time each boat spends dark, how far it sets toward the reef and the fuel
